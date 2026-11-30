@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 import { Login } from './features/account/login/login';
-import { Register } from './features/account/register/register';
 import { TakeTicket } from './features/client/take-ticket/take-ticket';
 import { ActiveCounters } from './features/display/active-counters/active-counters';
 import { authGuard } from './core/guards/auth-guard';
@@ -10,7 +9,6 @@ import { clientOnlyGuard } from './core/guards/client-only-guard';
 
 export const routes: Routes = [
   { path: 'login', component: Login, canActivate: [guestGuard] },
-  { path: 'register', component: Register },
   { path: 'display', component: ActiveCounters },
   { path: 'take-ticket', component: TakeTicket, canActivate: [clientOnlyGuard] },
 

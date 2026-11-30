@@ -9,8 +9,3 @@ export type LoginCreds = {
   username: string;
   password: string;
 };
-
-export type RegisterCreds = {
-  username: string;
-  password: string;
-};

@@ -32,7 +32,7 @@ public class TokenService(IConfiguration config) : ITokenService
             Subject = new ClaimsIdentity(claims),
             Expires = user.Role == Role.Employee
                 ? LocalTime.NextMidnightUtc(DateTime.UtcNow)
-                : DateTime.UtcNow.AddDays(7),
+                : DateTime.UtcNow.AddHours(config.GetValue("TokenLifetime:AdminHours", 12)),
             SigningCredentials = creds
         };
 

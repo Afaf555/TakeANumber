@@ -1,12 +1,12 @@
 name: CI
 
-# runs on every push and on every pull request to master
+
 on:
   push:
   pull_request:
     branches: [master]
 
-# a newer push on the same branch cancels the older run
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true

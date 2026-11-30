@@ -15,4 +15,5 @@ public interface IEmployeeRepository
     Task<EmployeeTicketsDto?> GetTicketDtoAsync(int ticketId);
     Task<bool> SaveAllAsync();
     Task<IDbContextTransaction> BeginTransactionAsync();
+    Task<T> RetryOnFailureAsync<T>(Func<Task<T>> operation);
 }

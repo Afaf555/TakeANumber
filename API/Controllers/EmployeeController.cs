@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace API.Controllers
@@ -102,19 +103,17 @@ namespace API.Controllers
             var active = await employeeRepository.IsCounterActiveAsync(counterId.Value);
             if (!active) return BadRequest("Counter is not active");
 
-            Ticket? next;
-         
-            await using (var transaction = await employeeRepository.BeginTransactionAsync())
+            var result = await employeeRepository.RetryOnFailureAsync<(ActionResult? Error, int TicketId)>(async () =>
             {
+                await using var transaction = await employeeRepository.BeginTransactionAsync();
+
                 await employeeRepository.LockCounterAsync(counterId.Value);
 
                 if (await employeeRepository.GetCurrentTicketAsync(counterId.Value) != null)
-                {
-                    return BadRequest("Finish the current ticket first");
-                }
+                    return (BadRequest("Finish the current ticket first"), 0);
 
-                next = await employeeRepository.TakeNextTicketAsync(counterId.Value);
-                if (next == null) return NotFound("No tickets in queue");
+                var next = await employeeRepository.TakeNextTicketAsync(counterId.Value);
+                if (next == null) return (NotFound("No tickets in queue"), 0);
 
                 next.Status = TicketStatus.InProgress;
                 next.StartedAt = DateTime.UtcNow;
@@ -124,25 +123,28 @@ namespace API.Controllers
                 try
                 {
                     if (!await employeeRepository.SaveAllAsync())
-                        return BadRequest("Problem calling next ticket");
+                        return (BadRequest("Problem calling next ticket"), 0);
                 }
-                catch (DbUpdateException)
+                catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
                 {
                    
-                    return BadRequest("Finish the current ticket first");
+                    return (BadRequest("Finish the current ticket first"), 0);
                 }
 
                 await transaction.CommitAsync();
-            }
+                return (null, next.Id);
+            });
+
+            if (result.Error != null) return result.Error;
 
             var counters = await counterRepository.GetActiveCountersAsync();
             await hubContext.Clients.All.SendAsync("CountersUpdated", counters);
             await hubContext.Clients.All.SendAsync("QueuesUpdated", await counterRepository.GetServiceQueuesAsync());
 
-            var ticket = await employeeRepository.GetTicketDtoAsync(next.Id);
+            var ticket = await employeeRepository.GetTicketDtoAsync(result.TicketId);
             if (ticket == null) return NotFound();
 
-            await logger.LogAsync(LogActions.TicketCalled, "Ticket", next.Id,
+            await logger.LogAsync(LogActions.TicketCalled, "Ticket", result.TicketId,
                 $"{ticket.Code}, counter {counterId}");
             return ticket;
         }
@@ -161,7 +163,6 @@ namespace API.Controllers
 
             if (await employeeRepository.SaveAllAsync())
             {
-
                 var counters = await counterRepository.GetActiveCountersAsync();
                 await hubContext.Clients.All.SendAsync("CountersUpdated", counters);
                 await hubContext.Clients.All.SendAsync("QueuesUpdated", await counterRepository.GetServiceQueuesAsync());
@@ -200,6 +201,7 @@ namespace API.Controllers
             }
             return BadRequest("Problem marking ticket no-show");
         }
+
         [HttpPost("recall")]
         public async Task<ActionResult> Recall()
         {
@@ -257,6 +259,7 @@ namespace API.Controllers
                 $"{from?.Code} -> {to?.Code}, counter {counterId}");
             return NoContent();
         }
+
         [HttpPost("break/start")]
         public async Task<ActionResult> StartBreak()
         {

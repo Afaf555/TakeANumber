@@ -17,32 +17,6 @@ namespace API.Controllers;
 
 public class AccountController(AppDbContext context, ITokenService tokenService, ActivityLogger logger, IHubContext<QueueHub> hubContext, ICounterRepository counterRepository) : BaseApiController
 {
-    [HttpPost("register")]
-    public async Task<ActionResult<UserDto>> Register(RegisterDto dto)
-    {
-        var validationError = CredentialRules.Validate(dto.Username, dto.Password);
-        if (validationError != null) return BadRequest(validationError);
-
-        dto.Username = dto.Username.Trim();
-        if (await UserExists(dto.Username))
-            return BadRequest("Username is taken");
-
-        using var hmac = new HMACSHA512();
-
-        var user = new User
-        {
-            Username = dto.Username.ToLower(),
-            PasswordHash = hmac.ComputeHash(Encoding.UTF8.GetBytes(dto.Password)),
-            PasswordSalt = hmac.Key,
-            Role = Role.Client
-        };
-
-        context.Users.Add(user);
-        await context.SaveChangesAsync();
-
-        return ToDto(user);
-    }
-
     [HttpPost("login")]
     public async Task<ActionResult<UserDto>> Login(LoginDto dto)
     {
@@ -125,11 +99,6 @@ public class AccountController(AppDbContext context, ITokenService tokenService,
                 actorId: user.Id, actorName: user.Username);
         }
         return ToDto(user);
-    }
-
-    private async Task<bool> UserExists(string username)
-    {
-        return await context.Users.AnyAsync(x => x.Username == username.ToLower());
     }
 
     private UserDto ToDto(User user) => new()

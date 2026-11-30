@@ -16,7 +16,6 @@ public class TicketRepository(AppDbContext context) : ITicketRepository
         context.Tickets.Add(ticket);
     }
 
-
     public async Task<int> TakeNextNumberAsync()
     {
         var today = LocalTime.Today();
@@ -95,4 +94,13 @@ public class TicketRepository(AppDbContext context) : ITicketRepository
         return await context.Database.BeginTransactionAsync();
     }
 
+    public Task<T> RetryOnFailureAsync<T>(Func<Task<T>> operation)
+    {
+        var strategy = context.Database.CreateExecutionStrategy();
+        return strategy.ExecuteAsync(async () =>
+        {
+            context.ChangeTracker.Clear();
+            return await operation();
+        });
+    }
 }

@@ -1,9 +1,11 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { catchError, throwError } from 'rxjs';
 import { AccountService } from '../services/account-service';
 
 export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
-  const user = inject(AccountService).currentUser();
+  const accountService = inject(AccountService);
+  const user = accountService.currentUser();
 
   if (user) {
     req = req.clone({
@@ -11,5 +13,10 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
     });
   }
 
-  return next(req);
+  return next(req).pipe(
+    catchError((error: HttpErrorResponse) => {
+     if (user && error.status === 401) accountService.sessionExpired();
+      return throwError(() => error);
+    })
+  );
 };
