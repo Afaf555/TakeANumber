@@ -167,7 +167,7 @@ export class CounterPanel implements OnInit, OnDestroy {
       error: (err) => {
         this.showError(err, 'Could not call next ticket');
         this.busy.set(false);
-        this.load();   // e.g. "No tickets in queue": the list was stale, reload it
+        this.load();
       },
     });
   }

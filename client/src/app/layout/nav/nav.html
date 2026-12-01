@@ -28,6 +28,10 @@
           user.username.charAt(0).toUpperCase() }}</span>
         {{ user.username }}
       </span>
+            <a routerLink="/change-password" class="btn btn-sm btn-ghost btn-square rounded-full" aria-label="Change password"
+        title="Change password">
+        <app-icon name="lock" [size]="16" />
+      </a>
       <button type="button" class="btn btn-sm btn-ghost rounded-full gap-2" (click)="logout()">
         <app-icon name="logout" [size]="16" />Log out
       </button>

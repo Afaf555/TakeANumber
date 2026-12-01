@@ -5,7 +5,6 @@
   themes: false;
 }
 
-/* One app-wide theme: calm light grey ground, one blue accent, soft radii */
 @plugin "daisyui/theme" {
   name: "takeanumber";
   default: true;
@@ -53,7 +52,6 @@ body {
   @apply bg-base-200 text-base-content antialiased;
 }
 
-/* Display screen: the "just called" block pops in when a new number is called */
 @keyframes call-pop {
   0% { transform: scale(0.96); box-shadow: 0 0 0 0 rgb(29 78 216 / 0.45); }
   40% { transform: scale(1.02); box-shadow: 0 0 0 24px rgb(29 78 216 / 0); }

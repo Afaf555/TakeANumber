@@ -49,8 +49,17 @@
             <option [ngValue]="c.id">{{ c.name }}{{ leaveHolder(c.id) ? ' (' + leaveHolder(c.id) + ' on leave)' : '' }}</option>
             }
           </select>
+          <button class="btn btn-sm btn-ghost rounded-full" (click)="startReset(e)">Reset password</button>
           <button class="btn btn-sm btn-ghost rounded-full text-error" [disabled]="e.hasActiveTickets && !e.onLeaveToday"
             [title]="e.hasActiveTickets && !e.onLeaveToday ? 'Counter has active tickets' : ''" (click)="remove(e.id)">Delete</button>
+          @if (resetFor() === e.id) {
+          <form class="w-full flex flex-wrap items-center gap-2 pl-13" (ngSubmit)="saveReset(e)">
+            <input class="input input-sm rounded-full flex-1 min-w-48" name="resetPassword" type="password"
+              autocomplete="new-password" placeholder="New password for {{ e.username }}" [(ngModel)]="resetPassword" required />
+            <button class="btn btn-sm btn-primary rounded-full" type="submit" [disabled]="!resetPassword">Save</button>
+            <button class="btn btn-sm btn-ghost rounded-full" type="button" (click)="resetFor.set(null)">Cancel</button>
+          </form>
+          }
         </li>
         } @empty {
         <li class="rounded-2xl border border-dashed border-base-300 p-8 text-center text-sm text-base-content/60">No employees yet</li>

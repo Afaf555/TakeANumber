@@ -27,7 +27,7 @@ public class AccountController(AppDbContext context, ITokenService tokenService,
 
         if (user == null)
         {
-        
+
             using var dummy = new HMACSHA512();
             dummy.ComputeHash(Encoding.UTF8.GetBytes(dto.Password));
             return Unauthorized(invalidCredentials);
@@ -47,8 +47,8 @@ public class AccountController(AppDbContext context, ITokenService tokenService,
             var wasOnBreak = user.IsOnBreak;
             user.IsOnBreak = false;
             var staleBreaks = await context.EmployeeSessions
-    .Where(s => s.UserId == user.Id && s.BreakStartedAt != null && s.BreakEndedAt == null)
-    .ToListAsync();
+                .Where(s => s.UserId == user.Id && s.BreakStartedAt != null && s.BreakEndedAt == null)
+                .ToListAsync();
             foreach (var b in staleBreaks) b.BreakEndedAt = DateTime.UtcNow;
 
 
@@ -99,6 +99,31 @@ public class AccountController(AppDbContext context, ITokenService tokenService,
                 actorId: user.Id, actorName: user.Username);
         }
         return ToDto(user);
+    }
+    [Authorize]
+    [HttpPut("password")]
+    public async Task<ActionResult> ChangePassword(ChangePasswordDto dto)
+    {
+        var user = await context.Users.FindAsync(User.GetUserId());
+        if (user == null) return Unauthorized();
+        using (var check = new HMACSHA512(user.PasswordSalt))
+        {
+            var currentHash = check.ComputeHash(Encoding.UTF8.GetBytes(dto.CurrentPassword));
+            if (!CryptographicOperations.FixedTimeEquals(currentHash, user.PasswordHash))
+                return BadRequest("Current password is incorrect");
+        }
+        var validationError = CredentialRules.ValidatePassword(dto.NewPassword);
+        if (validationError != null) return BadRequest(validationError);
+        if (dto.NewPassword == dto.CurrentPassword)
+            return BadRequest("New password must be different from the current one");
+
+        using var hmac = new HMACSHA512();
+        user.PasswordHash = hmac.ComputeHash(Encoding.UTF8.GetBytes(dto.NewPassword));
+        user.PasswordSalt = hmac.Key;
+        await context.SaveChangesAsync();
+        await logger.LogAsync(LogActions.PasswordChanged, user.Role.ToString(), user.Id, user.Username);
+        return NoContent();
+
     }
 
     private UserDto ToDto(User user) => new()

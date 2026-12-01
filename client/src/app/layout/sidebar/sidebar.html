@@ -38,6 +38,10 @@
         <span class="text-sm font-semibold truncate">{{ accountService.currentUser()?.username }}</span>
         <span class="text-xs text-base-content/60">Administrator</span>
       </span>
+            <a routerLink="/change-password" class="btn btn-ghost btn-sm btn-square" aria-label="Change password"
+        title="Change password" (click)="open.set(false)">
+        <app-icon name="lock" />
+      </a>
       <button type="button" class="btn btn-ghost btn-sm btn-square" aria-label="Log out" (click)="logout()">
         <app-icon name="logout" />
       </button>

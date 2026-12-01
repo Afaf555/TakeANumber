@@ -29,6 +29,9 @@ export class ManageEmployees implements OnInit, OnDestroy {
   protected password = '';
   protected counterId: number | null = null;
 
+  protected resetFor = signal<number | null>(null);
+  protected resetPassword = '';
+
   ngOnInit() {
     this.loadAll();
     this.updateSub = this.displayService.dataChanged$.subscribe(() => this.loadAll());
@@ -48,8 +51,6 @@ export class ManageEmployees implements OnInit, OnDestroy {
     this.loadEmployees();
   }
   create() {
-   
-
     this.adminService
       .createEmployee({
         username: this.username.trim(),
@@ -90,7 +91,6 @@ export class ManageEmployees implements OnInit, OnDestroy {
     });
   }
 
-
   leaveHolder(counterId: number) {
     return this.employees().find((e) => e.counterId === counterId && e.onLeaveToday)?.username ?? '';
   }
@@ -111,6 +111,26 @@ export class ManageEmployees implements OnInit, OnDestroy {
     });
   }
 
+  startReset(employee: Employee) {
+    this.resetPassword = '';
+    this.resetFor.set(this.resetFor() === employee.id ? null : employee.id);
+  }
+
+  saveReset(employee: Employee) {
+    this.adminService.resetPassword(employee.id, this.resetPassword).subscribe({
+      next: () => {
+        this.error.set('');
+        this.success.set(`Password for "${employee.username}" was reset`);
+        this.resetPassword = '';
+        this.resetFor.set(null);
+      },
+      error: (err) => {
+        this.success.set('');
+        this.error.set(typeof err.error === 'string' ? err.error : 'Could not reset password');
+      },
+    });
+  }
+
   remove(id: number) {
     this.adminService.deleteEmployee(id).subscribe({
       next: () => {
@@ -122,8 +142,6 @@ export class ManageEmployees implements OnInit, OnDestroy {
         this.error.set(typeof err.error === 'string' ? err.error : 'Could not delete employee');
         this.loadEmployees();
       }
-
     })
   }
-
 }

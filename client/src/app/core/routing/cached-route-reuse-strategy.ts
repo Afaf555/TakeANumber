@@ -6,8 +6,7 @@ import {
 
 export class CachedRouteReuseStrategy implements RouteReuseStrategy {
   private handles = new Map<string, DetachedRouteHandle>();
-  private readonly noCache = ['login'];
-
+  private readonly noCache = ['login', 'change-password'];
   private key(route: ActivatedRouteSnapshot) {
     return route.routeConfig?.path ?? '';
   }

@@ -78,5 +78,10 @@ export const routes: Routes = [
   canActivate: [authGuard, roleGuard],
   data: { roles: ['Admin'] },
 },
+{
+  path: 'change-password',
+  loadComponent: () => import('./features/account/change-password/change-password/change-password').then((m) => m.ChangePassword),
+  canActivate: [authGuard],
+},
 { path: '**', redirectTo: 'take-ticket', pathMatch: 'full' },
 ];

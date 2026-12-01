@@ -32,4 +32,6 @@ public static class LogActions
     public const string WorkSettingsUpdated="WorkSettingsUpdated";
     public const string TicketRecalled="TicketRecalled";
 public const string TicketTransferred="TicketTransferred";
+public const string PasswordChanged="PasswordChanged";
+public const string PasswordReset="PasswordReset";
     }

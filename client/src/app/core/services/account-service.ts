@@ -53,7 +53,7 @@ export class AccountService {
     this.currentUser.set(null);
   }
 
-   sessionExpired() {
+  sessionExpired() {
     if (!this.currentUser()) return;
     this.clearSession();
     window.location.replace('/login');
@@ -65,6 +65,10 @@ export class AccountService {
         if (user) this.setCurrentUser(user);
       })
     );
+  }
+
+  changePassword(currentPassword: string, newPassword: string) {
+    return this.http.put(this.baseUrl + 'account/password', { currentPassword, newPassword });
   }
 
   setCurrentUser(user: User) {

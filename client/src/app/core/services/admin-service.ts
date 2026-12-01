@@ -58,6 +58,9 @@ export class AdminService {
     unassignCounter(id: number) {
         return this.http.delete(this.baseURl + 'employees/' + id + '/counter');
     }
+    resetPassword(id: number, newPassword: string) {
+        return this.http.put(this.baseURl + 'employees/' + id + '/password', { newPassword });
+    }
     getTickets() {
         return this.http.get<AdminTicket[]>(this.baseURl + 'tickets');
     }

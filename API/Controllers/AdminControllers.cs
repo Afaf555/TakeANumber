@@ -80,7 +80,7 @@ public class AdminController(AppDbContext context, ActivityLogger logger) : Base
      .Select(x => x.CounterId)
      .ToListAsync();
         context.CounterServices.RemoveRange(links);
-        service.IsActive = false;   
+        service.IsActive = false;
         await context.SaveChangesAsync();
         var affectedEmployeeIds = await context.Users
             .Where(x => x.CounterId != null && affectedCounterIds.Contains(x.CounterId.Value))
@@ -137,7 +137,7 @@ public class AdminController(AppDbContext context, ActivityLogger logger) : Base
         if (existingCount != distinctIds.Count)
             return BadRequest("One or more services do not exist");
 
-        var oldIds = counter.CounterServices.Select(cs => cs.ServiceId).ToList();   
+        var oldIds = counter.CounterServices.Select(cs => cs.ServiceId).ToList();
 
         context.CounterServices.RemoveRange(counter.CounterServices);
 
@@ -303,7 +303,7 @@ public class AdminController(AppDbContext context, ActivityLogger logger) : Base
         if (employee == null) return NotFound();
         if (employee.CounterId != null && !await context.IsOnLeaveTodayAsync(id)
     && await CounterHasTicketsAsync(employee.CounterId.Value))
-    return BadRequest("The employee's counter has active tickets");
+            return BadRequest("The employee's counter has active tickets");
 
         var employeeName = employee.Username;
         var sessions = await context.EmployeeSessions
@@ -316,6 +316,24 @@ public class AdminController(AppDbContext context, ActivityLogger logger) : Base
         await logger.LogAsync(LogActions.EmployeeDeleted, "Employee", id, $"{employeeName}: {sessions.Count} login sessions deleted");
         return NoContent();
     }
+
+    [HttpPut("employees/{id}/password")]
+    public async Task<ActionResult> ResetEmployeePassword(int id, ResetPasswordDto dto)
+    {
+        var employee = await context.Users.SingleOrDefaultAsync(x => x.Id == id && x.Role == Role.Employee);
+        if (employee==null) return NotFound();
+
+        var validationError = CredentialRules.ValidatePassword(dto.NewPassword);
+        if(validationError !=null) return BadRequest(validationError);
+        using var hmac=new HMACSHA512();
+        employee.PasswordHash=hmac.ComputeHash(Encoding.UTF8.GetBytes(dto.NewPassword));
+        employee.PasswordSalt=hmac.Key;
+        await context.SaveChangesAsync();
+
+        await logger.LogAsync(LogActions.PasswordReset,"Employee",employee.Id,employee.Username);
+        return NoContent();
+    }
+
     [HttpPut("counters/{id}/name")]
     public async Task<ActionResult<CounterDto>> RenameCounter(int id, RenameCounterDto renameCounterDto)
     {
@@ -412,7 +430,7 @@ public class AdminController(AppDbContext context, ActivityLogger logger) : Base
         session.Services = services;
         await context.SaveChangesAsync();
     }
- 
+
     private async Task<string?> FreeCounterFromLeaveAsync(int counterId, int newHolderId, string newHolderName)
     {
         var holders = await context.Users

@@ -23,6 +23,7 @@ const ICONS: Record<string, string[]> = {
   back: ['M19 12H5', 'M11 18l-6-6 6-6'],
   leave: ['M3 5h18v16H3z', 'M3 10h18', 'M8 3v4', 'M16 3v4', 'M9 15l2 2 4-4'],
   user: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21c0-4 4-6 8-6s8 2 8 6'],
+  lock: ['M5 11h14v10H5z', 'M8 11V7a4 4 0 0 1 8 0v4'],
 };
 
 @Component({
